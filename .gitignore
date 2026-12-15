@@ -16,6 +16,9 @@ node_modules/
 .tmp-*/
 .tmp*/
 
+# 发布/验证临时工作区（日志、npm 目录像、截图，绝不入库）
+.scratch/
+
 # Generated package archives and local credentials are not source.
 /dist/
 *.tgz

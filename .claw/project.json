@@ -1,5 +1,5 @@
 {
-  "version": "0.2.39",
+  "version": "0.2.73",
   "id": "dsh-services-manager",
   "name": "dsh-services-manager",
   "maxTasksToKeep": 9,
@@ -20,6 +20,7 @@
     "autoUpdate": true,
     "externalDocPaths": [],
     "embedding": {
+      "enabled": false,
       "provider": "local",
       "model": "jinaai/jina-embeddings-v2-base-zh"
     }
