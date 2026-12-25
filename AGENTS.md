@@ -14,6 +14,10 @@
 - `job_kill` 不保证外层 CLI 的 Electron 子进程已退出；结束沙箱后必须确认端口释放。若有残留，只在核对沙箱命令行签名后按精确 PID 停止。
 - HTTP 门禁可用 `node scripts/verify-rpc-http.mjs --log <本次沙箱日志>`，不把 token 放 argv 或聊天；同时验证认证首页客户端清单。
 
+## 发布
+
+npm 发布只走 GitHub Actions 可信发布，不使用 npm token。步骤、门禁与 npm 连接的规矩见 [RELEASING.md](RELEASING.md)。
+
 ## 硬性流程约束：必须先过沙箱，才允许挂载正式环境
 
 **任何"把本插件挂进正式环境"的动作，都必须在隔离沙箱里完成一次真实启动测试并通过之后才允许执行。**
