@@ -17,7 +17,7 @@
 
 适配基线为 DSH Desktop/Web **0.2.2-rc.1**。公开安装包包含宿主、界面和 CLI，不需要安装期构建脚本。
 
-在 DSH Desktop 的插件管理器中选择「安装」，输入 npm 包名（或固定版本 `dsh-services-manager@0.2.6`）：
+在 DSH Desktop 的插件管理器中选择「安装」，输入 npm 包名（或固定版本 `dsh-services-manager@0.2.7`）：
 
 ```text
 dsh-services-manager
@@ -111,7 +111,7 @@ npm install --offline --ignore-scripts --legacy-peer-deps --no-audit --no-fund C
 
 register/remove 先读当前 revision，由宿主在同步提交内以 expectedRevision 原子保存（单宿主写者，不是跨进程事务）。冲突退出 5：`get` 读回、核对后以 `--revision 新值` 重提相同 id，不盲重试。坏条目拒绝修改，不丢弃。启停执行失败可能已经保存策略，应看 error.details.policyCommitted/autostart/configRevision；断线后先 get/list。CLI 不直接改配置、不启动第二个 manager、不提供宿主重启入口。
 
-公开交付支持 npm 包 `dsh-services-manager` 与 GitHub Release 预构建 tarball；npm 发布固定使用官方 registry 和 public 访问级别。GitHub 已发布的验收安装包保留不替换。`npm run verify-cli-package` 从全新含空格目录离线安装包，并从非仓库 cwd 验证直接入口与 .bin；隔离 HTTP 客户端测试不等于真实 DSH 沙箱上线门禁（另见安装文档）。
+公开交付支持 npm 包 `dsh-services-manager` 与 GitHub Release 预构建 tarball；npm 发布固定使用官方 registry 和 public 访问级别。自 0.2.7 起，npm 发布改为 GitHub Actions 可信发布（`.github/workflows/publish.yml`：推送 `v<版本号>` tag 自动发布，手动运行默认只验证、显式选择才发布；发布前先跑 `npm test` 和 `npm run verify-cli-package`），不再使用本机 npm token。GitHub 已发布的验收安装包保留不替换。`npm run verify-cli-package` 从全新含空格目录离线安装包，并从非仓库 cwd 验证直接入口与 .bin；隔离 HTTP 客户端测试不等于真实 DSH 沙箱上线门禁（另见安装文档）。
 
 ## 配置
 

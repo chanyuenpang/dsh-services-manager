@@ -1,0 +1,78 @@
+name: Publish
+
+# Publishes dsh-services-manager to npm through GitHub Actions trusted
+# publishing (OIDC): no npm token is stored or passed.
+#
+#   - push of a tag `v<package.json version>`: verify, then publish
+#   - workflow_dispatch: verification only, unless `publish=true` is chosen
+#
+# Both paths run the repository's own gates first: `npm test` and
+# `npm run verify-cli-package` (offline tarball, fresh installation from an
+# unrelated directory). A version that is already on npm is not republished.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the current package version if it is not already on npm"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.3"
+
+      - name: Check tag matches package version
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          $expected = "v$($pkg.version)"
+          if ($env:GITHUB_REF_NAME -ne $expected) { throw "Tag $($env:GITHUB_REF_NAME) does not match package version $($pkg.version)" }
+
+      - run: npm install -g npm@12.2.3
+
+      # The repository's gates. Nothing is published unless both pass.
+      - run: npm test
+      - run: npm run verify-cli-package
+
+      - name: Publish unless already on npm
+        if: github.event_name == 'push' || inputs.publish == true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          $metadata = Invoke-RestMethod "https://registry.npmjs.org/$($pkg.name)"
+          if ($metadata.versions.($pkg.version)) {
+            Write-Host "$($pkg.name)@$($pkg.version) is already published; skipping publish."
+            exit 0
+          }
+          if (!$env:ACTIONS_ID_TOKEN_REQUEST_URL -or !$env:ACTIONS_ID_TOKEN_REQUEST_TOKEN) {
+            throw 'GitHub OIDC unavailable: check id-token permission'
+          }
+          # The dry run performs the real OIDC exchange but exits 0 even when
+          # the registry refuses it, so the exchange outcome is checked here.
+          # Only the status is reported, never request URLs or response bodies.
+          $log = npm publish --dry-run --ignore-scripts --access public --loglevel=verbose 2>&1 | Out-String
+          if ($LASTEXITCODE) { throw 'npm publish preflight failed' }
+          if ($log -notmatch 'oidc Successfully retrieved and set token') {
+            $code = [regex]::Match($log, 'POST (\d{3}) https://registry\.npmjs\.org/-/npm/v1/oidc/token/exchange/').Groups[1].Value
+            if ($code) { throw "npm denied OIDC exchange (HTTP $code). Check the package's trusted publisher on npm: repository, workflow file and whether it is still within its validation window." }
+            throw 'npm did not confirm OIDC exchange; check the CLI version and GitHub identity service'
+          }
+          Write-Host 'npm OIDC exchange succeeded'
+          npm publish --access public --provenance
+          if ($LASTEXITCODE) { throw 'npm publish failed' }
